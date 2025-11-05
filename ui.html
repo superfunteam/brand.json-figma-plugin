@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>WP Theme.json Exporter</title>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #1a1a1a;
+      color: #1a1a1a;
+    }
+
+    .container {
+      width: 100%;
+      height: 300px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px;
+      background: white;
+      border-bottom: 1px solid #333;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0;
+      color: #1a1a1a;
+    }
+
+    .header-links {
+      display: flex;
+      gap: 12px;
+    }
+
+    .header-link {
+      font-size: 12px;
+      color: #0969da;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .header-link:hover {
+      text-decoration: underline;
+    }
+
+    .section {
+      flex: 1;
+      padding: 0;
+      margin: 0;
+    }
+
+    .section h2 {
+      font-size: 14px;
+      font-weight: 500;
+      margin: 0 0 8px 0;
+      color: #666;
+    }
+
+    .export-btn {
+      background: #0969da;
+      color: white;
+      border: none;
+      padding: 16px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      width: 100%;
+      margin-bottom: 16px;
+      min-height: 48px;
+      transition: background-color 0.2s;
+    }
+
+    .export-btn:hover {
+      background: yellow;
+    }
+
+    .export-btn:disabled {
+      background: #d1d9e0;
+      cursor: not-allowed;
+    }
+
+
+    .preview {
+      background: #f6f8fa;
+      border: 1px solid #d1d9e0;
+      border-radius: 6px;
+      padding: 12px;
+      font-family: 'SF Mono', Monaco, Consolas, monospace;
+      font-size: 11px;
+      max-height: 300px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .status {
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+
+    .status.success {
+      background: #d4f6d4;
+      color: #0f5132;
+      border: 1px solid #a3d9a3;
+    }
+
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f1aeb5;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+      margin-bottom: 20px;
+    }
+
+    .download-btn, .copy-btn {
+      flex: 1;
+      background: #FFD61E;
+      color: black;
+      border: none;
+      padding: 16px 8px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 48px;
+      transition: background-color 0.2s;
+    }
+
+    .download-btn:hover, .copy-btn:hover {
+      background: greenyellow;
+    }
+
+    .copy-btn svg, .download-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .debug-toggle {
+      margin-top: 20px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .debug-toggle a {
+      font-size: 10px;
+      color: #656d76;
+      text-decoration: none;
+      opacity: 0.6;
+    }
+
+    .debug-toggle a:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+
+    .landing-terminal {
+      background: #1a1a1a;
+      padding: 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .terminal-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: flex-start;
+      padding-top: 4px;
+      padding-bottom: 60px; /* Space for fixed button */
+    }
+
+    .ascii-intro {
+      color: #00ff00;
+      font-family: 'SF Mono', Monaco, Consolas, monospace;
+      font-size: 10px;
+      line-height: 1.1;
+      white-space: pre;
+      margin-bottom: 4px;
+      text-align: left;
+    }
+
+    .ascii-line {
+      color: #1a1a1a; /* Start as black (invisible) */
+      transition: color 0.1s ease;
+    }
+
+    .ascii-line.visible {
+      color: #00ff00; /* Green when visible */
+    }
+
+    .typing-cursor::after {
+      content: '█';
+      color: #00ff00;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    .terminal-line {
+      color: #00ff00;
+      font-family: 'SF Mono', Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.4;
+      margin-bottom: 4px;
+    }
+
+    .terminal-btn {
+      background: transparent;
+      color: #00ff00;
+      border: 1px solid #00ff00;
+      padding: 12px 20px;
+      border-radius: 2px;
+      font-family: 'SF Mono', Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      width: calc(100% - 40px);
+      margin: 4px 20px;
+      transition: all 0.2s;
+      letter-spacing: 1px;
+      position: absolute;
+      bottom: 8px;
+      left: 0;
+      right: 0;
+    }
+
+    .terminal-btn:hover {
+      background: #00ff00;
+      color: #1a1a1a;
+      box-shadow: 0 0 10px #00ff00;
+    }
+
+    .px-20 {
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+
+    .pt-20 {
+      padding-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <svg width="110" viewBox="0 0 1650 416" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g clip-path="url(#clip0_10_8)">
+        <rect width="1650" height="416" fill="white"/>
+        <g clip-path="url(#clip1_10_8)">
+        <path d="M208.134 277.555C284.885 277.555 347.104 246.417 347.104 208.005C347.104 169.594 284.885 138.455 208.134 138.455C131.383 138.455 69.1641 169.594 69.1641 208.005C69.1641 246.417 131.383 277.555 208.134 277.555Z" stroke="#161616" stroke-width="32.5" stroke-miterlimit="10"/>
+        <path d="M208.131 347.1C284.882 347.1 347.101 315.961 347.101 277.55C347.101 239.139 284.882 208 208.131 208C131.38 208 69.1609 239.139 69.1609 277.55C69.1609 315.961 131.38 347.1 208.131 347.1Z" stroke="#161616" stroke-width="32.5" stroke-miterlimit="10"/>
+        <path d="M208.131 208.259C284.882 208.259 347.101 177.121 347.101 138.709C347.101 100.298 284.882 69.1593 208.131 69.1593C131.38 69.1593 69.1609 100.298 69.1609 138.709C69.1609 177.121 131.38 208.259 208.131 208.259Z" stroke="#161616" stroke-width="32.5" stroke-miterlimit="10"/>
+        </g>
+        <path d="M1496.11 269.44V149.44H1521.31L1522.99 171.52V269.44H1496.11ZM1577.47 269.44V208L1604.35 200.8V269.44H1577.47ZM1577.47 208C1577.47 198.4 1576.35 191.04 1574.11 185.92C1572.03 180.64 1568.99 176.96 1564.99 174.88C1561.15 172.8 1556.59 171.76 1551.31 171.76C1542.35 171.6 1535.39 174.56 1530.43 180.64C1525.47 186.72 1522.99 195.44 1522.99 206.8H1512.91C1512.91 194.16 1514.75 183.36 1518.43 174.4C1522.11 165.28 1527.39 158.4 1534.27 153.76C1541.15 148.96 1549.31 146.56 1558.75 146.56C1573.31 146.56 1584.51 151.04 1592.35 160C1600.35 168.8 1604.35 182.4 1604.35 200.8L1577.47 208Z" fill="black"/>
+        <path d="M1411.86 272.32C1399.86 272.32 1389.14 269.68 1379.7 264.4C1370.42 258.96 1363.14 251.52 1357.86 242.08C1352.58 232.64 1349.94 221.76 1349.94 209.44C1349.94 197.12 1352.5 186.24 1357.62 176.8C1362.9 167.36 1370.18 160 1379.46 154.72C1388.74 149.28 1399.38 146.56 1411.38 146.56C1423.38 146.56 1434.02 149.28 1443.3 154.72C1452.58 160 1459.78 167.36 1464.9 176.8C1470.18 186.24 1472.82 197.12 1472.82 209.44C1472.82 221.76 1470.26 232.64 1465.14 242.08C1460.02 251.52 1452.82 258.96 1443.54 264.4C1434.26 269.68 1423.7 272.32 1411.86 272.32ZM1411.86 247.6C1418.42 247.6 1424.26 246 1429.38 242.8C1434.5 239.44 1438.5 234.96 1441.38 229.36C1444.26 223.6 1445.7 216.96 1445.7 209.44C1445.7 201.92 1444.18 195.36 1441.14 189.76C1438.26 184 1434.26 179.52 1429.14 176.32C1424.02 172.96 1418.1 171.28 1411.38 171.28C1404.66 171.28 1398.74 172.88 1393.62 176.08C1388.5 179.28 1384.5 183.76 1381.62 189.52C1378.74 195.28 1377.3 201.92 1377.3 209.44C1377.3 216.96 1378.74 223.6 1381.62 229.36C1384.66 234.96 1388.74 239.44 1393.86 242.8C1399.14 246 1405.14 247.6 1411.86 247.6Z" fill="black"/>
+        <path d="M1288.54 272.32C1280.54 272.32 1273.18 271.12 1266.46 268.72C1259.74 266.32 1253.98 262.96 1249.18 258.64C1244.38 254.16 1240.7 248.96 1238.14 243.04L1261.42 232.72C1263.82 237.2 1267.34 240.96 1271.98 244C1276.78 247.04 1282.06 248.56 1287.82 248.56C1294.06 248.56 1299.02 247.52 1302.7 245.44C1306.54 243.2 1308.46 240.16 1308.46 236.32C1308.46 232.64 1307.02 229.84 1304.14 227.92C1301.26 225.84 1297.18 224.16 1291.9 222.88L1280.62 219.76C1269.26 216.88 1260.38 212.32 1253.98 206.08C1247.58 199.68 1244.38 192.4 1244.38 184.24C1244.38 172.24 1248.22 162.96 1255.9 156.4C1263.74 149.84 1274.94 146.56 1289.5 146.56C1296.86 146.56 1303.58 147.68 1309.66 149.92C1315.9 152 1321.26 155.04 1325.74 159.04C1330.22 162.88 1333.34 167.44 1335.1 172.72L1312.78 182.8C1311.18 178.8 1308.14 175.76 1303.66 173.68C1299.18 171.44 1294.22 170.32 1288.78 170.32C1283.34 170.32 1279.1 171.52 1276.06 173.92C1273.02 176.16 1271.5 179.36 1271.5 183.52C1271.5 185.92 1272.86 188.16 1275.58 190.24C1278.3 192.16 1282.22 193.76 1287.34 195.04L1301.5 198.4C1309.34 200.32 1315.74 203.36 1320.7 207.52C1325.66 211.52 1329.34 216.08 1331.74 221.2C1334.14 226.16 1335.34 231.2 1335.34 236.32C1335.34 243.52 1333.26 249.84 1329.1 255.28C1325.1 260.72 1319.58 264.96 1312.54 268C1305.5 270.88 1297.5 272.32 1288.54 272.32Z" fill="black"/>
+        <path d="M1199.68 127.12C1195.2 127.12 1191.36 125.52 1188.16 122.32C1185.12 119.12 1183.6 115.36 1183.6 111.04C1183.6 106.56 1185.12 102.8 1188.16 99.76C1191.36 96.56 1195.2 94.96 1199.68 94.96C1204 94.96 1207.76 96.56 1210.96 99.76C1214.16 102.8 1215.76 106.56 1215.76 111.04C1215.76 115.36 1214.16 119.12 1210.96 122.32C1207.76 125.52 1204 127.12 1199.68 127.12ZM1173.04 321.04C1165.2 321.04 1156.88 318.72 1148.08 314.08L1158.88 291.76C1161.76 293.2 1164.4 294.24 1166.8 294.88C1169.2 295.68 1171.2 296.08 1172.8 296.08C1181.76 296.08 1186.24 290.32 1186.24 278.8V149.44H1212.88V280.24C1212.88 293.36 1209.44 303.44 1202.56 310.48C1195.84 317.52 1186 321.04 1173.04 321.04Z" fill="black"/>
+        <path d="M1134.3 272.8C1129.66 272.8 1125.66 271.2 1122.3 268C1119.1 264.64 1117.5 260.64 1117.5 256C1117.5 251.36 1119.1 247.36 1122.3 244C1125.66 240.64 1129.66 238.96 1134.3 238.96C1138.94 238.96 1142.94 240.64 1146.3 244C1149.66 247.36 1151.34 251.36 1151.34 256C1151.34 260.64 1149.66 264.64 1146.3 268C1142.94 271.2 1138.94 272.8 1134.3 272.8Z" fill="black"/>
+        <path d="M1066.19 269.44L1064.99 247.12V101.44H1091.63V269.44H1066.19ZM1027.07 272.32C1016.19 272.32 1006.67 269.76 998.507 264.64C990.507 259.36 984.187 252 979.547 242.56C975.067 233.12 972.827 222.08 972.827 209.44C972.827 196.64 975.067 185.6 979.547 176.32C984.187 166.88 990.507 159.6 998.507 154.48C1006.67 149.2 1016.19 146.56 1027.07 146.56C1037.15 146.56 1045.79 149.2 1052.99 154.48C1060.35 159.6 1065.95 166.88 1069.79 176.32C1073.63 185.6 1075.55 196.64 1075.55 209.44C1075.55 222.08 1073.63 233.12 1069.79 242.56C1065.95 252 1060.35 259.36 1052.99 264.64C1045.79 269.76 1037.15 272.32 1027.07 272.32ZM1033.79 247.84C1039.87 247.84 1045.23 246.24 1049.87 243.04C1054.67 239.68 1058.35 235.12 1060.91 229.36C1063.63 223.6 1064.99 216.96 1064.99 209.44C1064.99 201.92 1063.63 195.28 1060.91 189.52C1058.35 183.76 1054.67 179.28 1049.87 176.08C1045.23 172.88 1039.79 171.28 1033.55 171.28C1027.15 171.28 1021.47 172.88 1016.51 176.08C1011.55 179.28 1007.63 183.76 1004.75 189.52C1002.03 195.28 1000.59 201.92 1000.43 209.44C1000.59 216.96 1002.03 223.6 1004.75 229.36C1007.63 235.12 1011.55 239.68 1016.51 243.04C1021.63 246.24 1027.39 247.84 1033.79 247.84Z" fill="black"/>
+        <path d="M844.078 269.44V149.44H869.278L870.958 171.52V269.44H844.078ZM925.438 269.44V208L952.318 200.8V269.44H925.438ZM925.438 208C925.438 198.4 924.318 191.04 922.078 185.92C919.998 180.64 916.958 176.96 912.958 174.88C909.118 172.8 904.558 171.76 899.278 171.76C890.318 171.6 883.358 174.56 878.398 180.64C873.438 186.72 870.958 195.44 870.958 206.8H860.878C860.878 194.16 862.718 183.36 866.398 174.4C870.078 165.28 875.358 158.4 882.238 153.76C889.118 148.96 897.278 146.56 906.718 146.56C921.278 146.56 932.478 151.04 940.318 160C948.318 168.8 952.318 182.4 952.318 200.8L925.438 208Z" fill="black"/>
+        <path d="M790.939 269.44L789.739 246.88V207.76C789.739 199.6 788.859 192.8 787.099 187.36C785.339 181.92 782.539 177.76 778.699 174.88C775.019 172 770.139 170.56 764.059 170.56C758.459 170.56 753.499 171.76 749.179 174.16C744.859 176.56 741.259 180.24 738.379 185.2L713.899 176.56C716.619 171.28 720.139 166.32 724.459 161.68C728.779 157.04 734.219 153.36 740.779 150.64C747.499 147.92 755.419 146.56 764.539 146.56C776.219 146.56 785.899 148.72 793.579 153.04C801.419 157.36 807.259 163.76 811.099 172.24C814.939 180.72 816.859 191.2 816.859 203.68L816.139 269.44H790.939ZM756.859 272.32C742.459 272.32 731.259 269.12 723.259 262.72C715.419 256.32 711.499 247.28 711.499 235.6C711.499 223.12 715.659 213.6 723.979 207.04C732.459 200.48 744.219 197.2 759.259 197.2H791.419V217.84H767.899C757.179 217.84 749.659 219.36 745.339 222.4C741.019 225.28 738.859 229.44 738.859 234.88C738.859 239.52 740.699 243.2 744.379 245.92C748.219 248.48 753.499 249.76 760.219 249.76C766.139 249.76 771.259 248.4 775.579 245.68C780.059 242.8 783.499 239.12 785.899 234.64C788.459 230 789.739 225.04 789.739 219.76H799.579C799.579 236.08 796.059 248.96 789.019 258.4C782.139 267.68 771.419 272.32 756.859 272.32Z" fill="black"/>
+        <path d="M648.791 205.6C648.791 192.64 651.271 182 656.231 173.68C661.191 165.36 667.591 159.2 675.431 155.2C683.431 151.04 691.751 148.96 700.391 148.96V174.64C693.031 174.64 686.071 175.68 679.511 177.76C673.111 179.68 667.911 182.88 663.911 187.36C659.911 191.84 657.911 197.76 657.911 205.12L648.791 205.6ZM631.031 269.44V149.44H657.911V269.44H631.031Z" fill="black"/>
+        <path d="M489 269.44V101.44H515.88V247.12L514.44 269.44H489ZM553.8 272.32C543.72 272.32 535 269.76 527.64 264.64C520.44 259.36 514.92 252 511.08 242.56C507.24 233.12 505.32 222.08 505.32 209.44C505.32 196.64 507.24 185.6 511.08 176.32C514.92 166.88 520.44 159.6 527.64 154.48C535 149.2 543.72 146.56 553.8 146.56C564.68 146.56 574.12 149.2 582.12 154.48C590.28 159.6 596.6 166.88 601.08 176.32C605.72 185.6 608.04 196.64 608.04 209.44C608.04 222.08 605.72 233.12 601.08 242.56C596.6 252 590.28 259.36 582.12 264.64C574.12 269.76 564.68 272.32 553.8 272.32ZM547.08 247.84C553.48 247.84 559.16 246.24 564.12 243.04C569.08 239.68 573 235.12 575.88 229.36C578.92 223.6 580.44 216.96 580.44 209.44C580.44 201.92 579 195.28 576.12 189.52C573.4 183.76 569.56 179.28 564.6 176.08C559.64 172.88 553.88 171.28 547.32 171.28C541.24 171.28 535.8 172.88 531 176.08C526.2 179.28 522.44 183.76 519.72 189.52C517.16 195.28 515.88 201.92 515.88 209.44C515.88 216.96 517.16 223.6 519.72 229.36C522.44 235.12 526.12 239.68 530.76 243.04C535.56 246.24 541 247.84 547.08 247.84Z" fill="black"/>
+        </g>
+        <defs>
+        <clipPath id="clip0_10_8">
+        <rect width="1650" height="416" fill="white"/>
+        </clipPath>
+        <clipPath id="clip1_10_8">
+        <rect width="416" height="416" fill="white"/>
+        </clipPath>
+        </defs>
+        </svg>
+        
+      <div class="header-links">
+        <a href="https://wims.vc" target="_blank" class="header-link"><svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="#1f1f1f"><path d="M280-280h280v-80H280v80Zm0-160h400v-80H280v80Zm0-160h400v-80H280v80Zm-80 480q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0-560v560-560Z"/></svg>Docs</a>
+        <a href="https://wims.vc" target="_blank" class="header-link"><svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="#1f1f1f"><path d="M480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-155.5t86-127Q252-817 325-848.5T480-880q83 0 155.5 31.5t127 86q54.5 54.5 86 127T880-480q0 82-31.5 155t-86 127.5q-54.5 54.5-127 86T480-80Zm0-82q26-36 45-75t31-83H404q12 44 31 83t45 75Zm-104-16q-18-33-31.5-68.5T322-320H204q29 50 72.5 87t99.5 55Zm208 0q56-18 99.5-55t72.5-87H638q-9 38-22.5 73.5T584-178ZM170-400h136q-3-20-4.5-39.5T300-480q0-21 1.5-40.5T306-560H170q-5 20-7.5 39.5T160-480q0 21 2.5 40.5T170-400Zm216 0h188q3-20 4.5-39.5T580-480q0-21-1.5-40.5T574-560H386q-3 20-4.5 39.5T380-480q0 21 1.5 40.5T386-400Zm268 0h136q5-20 7.5-39.5T800-480q0-21-2.5-40.5T790-560H654q3 20 4.5 39.5T660-480q0 21-1.5 40.5T654-400Zm-16-240h118q-29-50-72.5-87T584-782q18 33 31.5 68.5T638-640Zm-234 0h152q-12-44-31-83t-45-75q-26 36-45 75t-31 83Zm-200 0h118q9-38 22.5-73.5T376-782q-56 18-99.5 55T204-640Z"/></svg>Support</a>
+      </div>
+    </div>
+    
+    <div class="section">
+      <div class="landing-terminal">
+        <div class="terminal-content">
+          <div id="asciiIntro" class="ascii-intro"></div>
+          <button id="exportBtn" class="terminal-btn">[ START EXPORT ]</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="statusContainer" style="display: none;"></div>
+
+    <div id="progressContainer" style="display: none;">
+      <div class="section">
+        <h2>Exporting...</h2>
+        <div id="asciiProgress" style="font-family: 'SF Mono', Monaco, Consolas, monospace; font-size: 14px; background: #f6f8fa; padding: 12px; border-radius: 6px; margin: 8px 0; border: 1px solid #d1d9e0;">
+          <div id="progressBar">[░░░░░░░░░░░░░░░░░░░░] 0%</div>
+        </div>
+        <div id="progressText" style="font-size: 12px; color: #666;">Preparing...</div>
+      </div>
+    </div>
+
+    <div id="previewContainer" style="display: none; background:#fff;">
+      <div class="section px-20 pt-20">
+        <h2>Export Results</h2>
+        <div class="action-buttons">
+          <button id="copyBtn" class="copy-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="m384-336 56-57-87-87 87-87-56-57-144 144 144 144Zm192 0 144-144-144-144-56 57 87 87-87 87 56 57ZM200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0-560v560-560Z"/></svg>
+            Copy JSON
+          </button>
+          <button id="downloadBtn" class="download-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M440-183v-274L200-596v274l240 139Zm80 0 240-139v-274L520-457v274Zm-40-343 237-137-237-137-237 137 237 137ZM160-252q-19-11-29.5-29T120-321v-318q0-22 10.5-40t29.5-29l280-161q19-11 40-11t40 11l280 161q19 11 29.5 29t10.5 40v318q0 22-10.5 40T800-252L520-91q-19 11-40 11t-40-11L160-252Zm320-228Z"/></svg>
+            Download
+          </button>
+        </div>
+        <div id="preview" class="preview"></div>
+      </div>
+    </div>
+
+
+    <div id="debugContainer" style="display: none; background:#fff;">
+      <div class="section px-20 pt-20">
+        <h2>Debug Logs</h2>
+        <div id="debugLogs" class="preview" style="max-height: 200px; font-size: 10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentThemeData = null;
+
+    // ASCII art content to be typed out
+    const asciiContent = `
+┌───────────────────────────────────────────────────┐
+│ ░░░░░░░░░░░░  BRAND.JSON EXPORTER  ░░░░░░░░░░░░░  │
+│                                                   │
+│ ┌─────────────┐ ┌─────────────┐ ┌─────────────┐   │
+│ │             │ │             │ │             │   │
+│ │   COLORS    │ │    FONTS    │ │    LOGOS    │   │
+│ │ ███████████ │ │ ███████████ │ │ ███████████ │   │
+│ │             │ │             │ │             │   │
+│ └─────────────┘ └─────────────┘ └─────────────┘   │
+│ ┌─────────────┐ ┌─────────────┐                   │
+│ │             │ │             │                   │
+│ │    ICONS    │ │    LINKS    │                   │
+│ │ ███████████ │ │ ███████████ │                   │
+│ │             │ │             │                   │
+│ └─────────────┘ └─────────────┘                   │
+│                                                   │
+│ > Export Figma tokens to theme.json               │
+│ > Extended assets: logos, icons & links           │
+│ > Ready to export...                              │
+└───────────────────────────────────────────────────┘`;
+
+    // "Typing" effect by revealing lines one by one
+    function revealText(element, text, lineDelay = 50) {
+      return new Promise((resolve) => {
+        const lines = text.split('\n');
+        
+        // Pre-load all text as invisible lines
+        element.innerHTML = lines.map((line, index) => 
+          `<div class="ascii-line" data-line="${index}">${line}</div>`
+        ).join('');
+        
+        let currentLine = 0;
+        
+        function revealLine() {
+          if (currentLine < lines.length) {
+            const lineElement = element.querySelector(`[data-line="${currentLine}"]`);
+            if (lineElement) {
+              lineElement.classList.add('visible');
+            }
+            currentLine++;
+            setTimeout(revealLine, lineDelay);
+          } else {
+            resolve();
+          }
+        }
+        
+        revealLine();
+      });
+    }
+
+    // Initialize typing effect when page loads
+    async function initializeTypingEffect() {
+      const asciiElement = document.getElementById('asciiIntro');
+      const button = document.getElementById('exportBtn');
+      
+      // Reveal the ASCII art line by line
+      await revealText(asciiElement, asciiContent, 50);
+      
+      // Button is already visible - no need to show it
+    }
+
+    // Start typing effect when page loads
+    window.addEventListener('load', initializeTypingEffect);
+
+    function showTerminalMode() {
+      const exportSection = document.querySelector('.section');
+      exportSection.innerHTML = `
+        <h2 class="pt-20 px-20">Export Terminal</h2>
+        <div id="terminal" style="
+          background: #1a1a1a; 
+          color: #00ff00; 
+          font-family: 'SF Mono', Monaco, Consolas, monospace; 
+          font-size: 12px; 
+          padding: 4px 20px;  
+          height: 400px; 
+          overflow-y: auto; 
+          line-height: 1.4;
+        ">
+          <div id="terminalOutput"></div>
+          <div id="progressLine" style="color: #ffff00;"></div>
+        </div>
+      `;
+      
+    }
+
+    function addTerminalLine(text, isProgress = false) {
+      const output = document.getElementById('terminalOutput');
+      if (output) {
+        const line = document.createElement('div');
+        line.textContent = text;
+        if (isProgress) {
+          line.style.color = '#ffff00'; // Yellow for progress
+        }
+        output.appendChild(line);
+        output.scrollTop = output.scrollHeight;
+      }
+    }
+
+    function updateProgressLine(text) {
+      const progressLine = document.getElementById('progressLine');
+      if (progressLine) {
+        progressLine.textContent = text;
+      }
+    }
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      // Transform into terminal mode
+      showTerminalMode();
+      addTerminalLine('> Export initiated...');
+      addTerminalLine('> Connecting to Figma API...');
+      
+      // Hide previous results
+      document.getElementById('statusContainer').style.display = 'none';
+      document.getElementById('previewContainer').style.display = 'none';
+      document.getElementById('debugContainer').style.display = 'none';
+      document.getElementById('progressContainer').style.display = 'none';
+      
+      parent.postMessage({ 
+        pluginMessage: { type: 'export-theme' } 
+      }, '*');
+    });
+
+    // Close button removed - Figma has its own close button
+
+
+    // Custom JSON stringifier that uses single quotes for SVG values
+    function customStringify(obj, space) {
+      const jsonString = JSON.stringify(obj, null, space);
+      
+      // Replace SVG values: convert all quotes within SVG strings to single quotes
+      return jsonString.replace(/"(<svg.*?<\/svg>)"/g, (match, svgContent) => {
+        // Convert all escaped double quotes to single quotes within the SVG
+        const cleanSvg = svgContent.replace(/\\"/g, "'");
+        return `"${cleanSvg}"`; // Keep outer double quotes for valid JSON
+      });
+    }
+
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      if (currentThemeData) {
+        const blob = new Blob([customStringify(currentThemeData, 2)], {
+          type: 'application/json'
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'theme.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+    });
+
+    function fallbackCopyTextToClipboard(text) {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      
+      // Avoid scrolling to bottom
+      textArea.style.top = "0";
+      textArea.style.left = "0";
+      textArea.style.position = "fixed";
+      textArea.style.opacity = "0";
+      
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      
+      try {
+        const successful = document.execCommand('copy');
+        document.body.removeChild(textArea);
+        return successful;
+      } catch (err) {
+        document.body.removeChild(textArea);
+        return false;
+      }
+    }
+
+    async function copyToClipboard(text) {
+      // Try modern clipboard API first
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (err) {
+          console.warn('Modern clipboard API failed, trying fallback:', err);
+        }
+      }
+      
+      // Fallback to execCommand
+      return fallbackCopyTextToClipboard(text);
+    }
+
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      if (currentThemeData) {
+        const jsonText = customStringify(currentThemeData, 2);
+        const copyBtn = document.getElementById('copyBtn');
+        const originalText = copyBtn.innerHTML;
+        
+        const success = await copyToClipboard(jsonText);
+        
+        if (success) {
+          // Visual feedback for success
+          copyBtn.innerHTML = `
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="m9 16 2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Copied!
+          `;
+          copyBtn.style.background = '#28a745';
+          
+          setTimeout(() => {
+            copyBtn.innerHTML = originalText;
+            copyBtn.style.background = '#0969da';
+          }, 2000);
+        } else {
+          // Visual feedback for failure
+          copyBtn.innerHTML = `
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M16 8v8m0 4h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Copy Failed
+          `;
+          copyBtn.style.background = '#dc3545';
+          
+          setTimeout(() => {
+            copyBtn.innerHTML = originalText;
+            copyBtn.style.background = '#0969da';
+          }, 3000);
+          
+          // Show helpful message
+          alert('Unable to copy automatically. Please manually select and copy the JSON from the preview section below.');
+        }
+      }
+    });
+
+    window.addEventListener('message', (event) => {
+      const { type, data, error, debugLogs, progress, current, total } = event.data.pluginMessage || {};
+
+      if (type === 'export-progress') {
+        // Generate ASCII progress bar for terminal
+        const totalBars = 20;
+        const filledBars = Math.round((progress / 100) * totalBars);
+        const emptyBars = totalBars - filledBars;
+        const asciiBar = '[' + '█'.repeat(filledBars) + '░'.repeat(emptyBars) + ']';
+        
+        // Add step message to terminal
+        addTerminalLine(`> ${current}`);
+        
+        // Update progress line
+        updateProgressLine(`${asciiBar} ${progress}%`);
+      }
+
+      if (type === 'theme-exported') {
+        currentThemeData = data;
+        
+        // Count extracted assets
+        let logoCount = 0;
+        let iconCount = 0;
+        let iconSets = [];
+        let linkCount = 0;
+        
+        if (data.assets && data.assets.logos) {
+          logoCount = Object.keys(data.assets.logos).length;
+        }
+        
+        if (data.assets && data.assets.icons) {
+          const iconsContent = data.assets.icons;
+          
+          // Check if it's a nested structure (multiple sets) or flat (single set)
+          const firstKey = Object.keys(iconsContent)[0];
+          if (firstKey && firstKey.startsWith('icons-')) {
+            // Multiple sets nested under icons
+            for (const [setName, setIcons] of Object.entries(iconsContent)) {
+              iconSets.push({
+                name: setName,
+                count: Object.keys(setIcons).length
+              });
+              iconCount += Object.keys(setIcons).length;
+            }
+          } else {
+            // Single flat collection
+            iconSets.push({
+              name: 'icons',
+              count: Object.keys(iconsContent).length
+            });
+            iconCount = Object.keys(iconsContent).length;
+          }
+        }
+        
+        if (data.assets && data.assets.links) {
+          linkCount = Object.keys(data.assets.links).length;
+        }
+        
+        // Check if we have any actual content
+        const hasColors = data.settings && data.settings.color && data.settings.color.palette && data.settings.color.palette.length > 0;
+        const hasTypography = data.settings && data.settings.typography && (
+          (data.settings.typography.fontSizes && data.settings.typography.fontSizes.length > 0) ||
+          (data.settings.typography.fontFamilies && data.settings.typography.fontFamilies.length > 0)
+        );
+        const hasLogos = logoCount > 0;
+        const hasIcons = iconCount > 0;
+        const hasLinks = linkCount > 0;
+        
+        // Terminal completion messages
+        updateProgressLine('[████████████████████] 100%');
+        addTerminalLine('> Export completed successfully!');
+        
+        if (hasColors) {
+          const colorCount = data.settings.color.palette.length;
+          addTerminalLine(`> Exported ${colorCount} color variables`);
+        }
+        
+        if (hasTypography) {
+          const fontSizeCount = data.settings.typography.fontSizes ? data.settings.typography.fontSizes.length : 0;
+          const fontFamilyCount = data.settings.typography.fontFamilies ? data.settings.typography.fontFamilies.length : 0;
+          addTerminalLine(`> Exported ${fontSizeCount} font sizes, ${fontFamilyCount} font families`);
+        }
+        
+        if (hasLogos) {
+          addTerminalLine(`> Exported ${logoCount} logo variant${logoCount !== 1 ? 's' : ''}`);
+        }
+        
+        if (hasIcons) {
+          if (iconSets.length === 1) {
+            addTerminalLine(`> Exported ${iconCount} icon${iconCount !== 1 ? 's' : ''} in "${iconSets[0].name}" set`);
+          } else {
+            addTerminalLine(`> Exported ${iconCount} total icon${iconCount !== 1 ? 's' : ''} in ${iconSets.length} sets:`);
+            iconSets.forEach(set => {
+              addTerminalLine(`  - ${set.name}: ${set.count} icon${set.count !== 1 ? 's' : ''}`);
+            });
+          }
+        }
+        
+        if (hasLinks) {
+          addTerminalLine(`> Exported ${linkCount} important link${linkCount !== 1 ? 's' : ''}`);
+        }
+        
+        if (!hasColors && !hasTypography && !hasLogos && !hasIcons && !hasLinks) {
+          addTerminalLine('> WARNING: No design tokens found!');
+          addTerminalLine('> Make sure your file has color variables, text styles, logo-*, icon-* components, or Important Links page');
+        }
+        
+        addTerminalLine('> Theme.json ready for download/copy');
+
+        // Add delay before showing results and scrolling
+        setTimeout(() => {
+          // Show preview and results
+          const previewContainer = document.getElementById('previewContainer');
+          const preview = document.getElementById('preview');
+          previewContainer.style.display = 'block';
+          preview.textContent = customStringify(data, 2);
+
+          // Show debug logs automatically for now to help with debugging
+          if (debugLogs && debugLogs.length > 0) {
+            const debugContainer = document.getElementById('debugContainer');
+            const debugLogsElement = document.getElementById('debugLogs');
+            debugContainer.style.display = 'block';
+            debugLogsElement.textContent = debugLogs.join('\n');
+            addTerminalLine('> Debug logs displayed below');
+          }
+
+          // Smooth scroll to preview section
+          setTimeout(() => {
+            previewContainer.scrollIntoView({
+              behavior: 'smooth',
+              block: 'start'
+            });
+          }, 100); // Small delay to ensure content is rendered
+        }, 300); // 300ms delay as requested
+      }
+
+      if (type === 'export-error') {
+        // Terminal error messages
+        updateProgressLine('[████████░░░░░░░░░░░░] ERROR');
+        addTerminalLine(`> ERROR: Export failed - ${error}`);
+        addTerminalLine('> Check debug logs for details');
+
+        // Store debug logs for errors but don't show them automatically
+        if (debugLogs && debugLogs.length > 0) {
+          const debugLogsElement = document.getElementById('debugLogs');
+          debugLogsElement.textContent = debugLogs.join('\n');
+        }
+      }
+    });
+  </script>
+</body>
+</html>
